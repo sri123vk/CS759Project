@@ -59,12 +59,26 @@ def iters_for(n, fixed):
     return 200 if n <= 128 else 50 if n <= 512 else 20 if n <= 1024 else 10
 
 
-def error_stats(got, x, w, K):
+def reference(x, w, K):
+    """float64 result and sum|terms|, one input channel at a time.
+
+    PyTorch's float64 CPU convolution unrolls its whole input into a
+    (C*K*K) x (H*W) matrix: 25.7 GB at 1024x1024, K=7, C=64, which got the
+    torch job OOM-killed (Euler job 131578). Per channel it is K*K*H*W."""
+    ref = scale = None
+    for c in range(x.shape[1]):
+        xd = x[:, c:c + 1].double()
+        wd = w[:, c:c + 1].double()
+        r = F.conv2d(xd, wd, padding=K // 2)
+        s = F.conv2d(xd.abs(), wd.abs(), padding=K // 2)
+        ref = r if ref is None else ref.add_(r)
+        scale = s if scale is None else scale.add_(s)
+    return ref, scale
+
+
+def error_stats(got, x, ref, scale, K):
     """Error vs a float64 reference, normalized by the FP32 dot-product bound
     2*gamma(C*K*K)*sum|terms| (same criterion as bin/conv --check)."""
-    xd, wd = x.double(), w.double()
-    ref = F.conv2d(xd, wd, padding=K // 2)
-    scale = F.conv2d(xd.abs(), wd.abs(), padding=K // 2)
     u = 2.0 ** -24
     n = x.shape[1] * K * K
     gamma = n * u / (1 - n * u)
@@ -177,11 +191,13 @@ def main():
                 if "cpu" in devices:
                     times, y = bench_cpu(x, w, K, a.threads, a.warmup, iters)
                     runs.append(({"impl": "torch_cpu", "threads": a.threads}, times, y))
+                if not a.no_check:
+                    ref, scale = reference(x, w, K)  # once per workload, shared by both rows
                 for info, times, y in runs:
                     r = {"H": n, "W": n, "K": K, "C": C, "iters": len(times),
                          "median_ms": f"{np.median(times):.4f}", "min_ms": f"{min(times):.4f}", **info}
                     if not a.no_check:
-                        r.update(error_stats(y, x, w, K))
+                        r.update(error_stats(y, x, ref, scale, K))
                     print(",".join(str(r.get(c, "")) for c in columns), file=f, flush=True)
                     print(f"  {info['impl']:12s} {n}x{n} K={K} C={C} {np.median(times):.3f} ms",
                           file=sys.stderr)
