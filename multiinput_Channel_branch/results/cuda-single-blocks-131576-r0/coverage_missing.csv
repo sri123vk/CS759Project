@@ -1,0 +1,17 @@
+experiment,impl,H,W,K,C,bx,by,threads,schedule,reason
+cuda_blocks,cuda_multiout_tiled,1024,1024,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,128,128,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,16,16,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,2048,2048,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,256,256,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,32,32,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,512,512,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled,64,64,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,1024,1024,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,128,128,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,16,16,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,2048,2048,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,256,256,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,32,32,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,512,512,7,1,1024,1,,,unsupported
+cuda_blocks,cuda_multiout_tiled_const,64,64,7,1,1024,1,,,unsupported

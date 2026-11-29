@@ -1,0 +1,41 @@
+# conv2d benchmark system info
+date:     2026-11-27T13:13:53-06:00
+host:     euler05.engr.wisc.edu
+git:      0224bb6 (dirty)
+branch:   multi-channel_input
+slurm:    job 131578 on euler05, cpus-per-task=16
+
+## build
+CXX       ?= g++
+CXXFLAGS  ?= -O3 -std=c++17 -Wall -Wextra
+NVCC      ?= nvcc
+NVCCFLAGS ?= -O3 -std=c++17 -Xcompiler -Wall,-Wextra
+CXXFLAGS/NVCCFLAGS overrides from the environment: none / none
+g++ (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)
+Build cuda_13.0.r13.0/compiler.36260728_0
+
+## cpu
+CPU(s):                                  128
+Model name:                              AMD EPYC 7513 32-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      32
+Socket(s):                               2
+CPU(s) scaling MHz:                      77%
+CPU max MHz:                             3681.6399
+L1d cache:                               2 MiB (64 instances)
+L2 cache:                                32 MiB (64 instances)
+L3 cache:                                256 MiB (8 instances)
+NUMA node(s):                            2
+simd: avx avx2 fma 
+nproc: 16
+OMP_NUM_THREADS=16 OMP_PROC_BIND=close OMP_PLACES=cores
+               total        used        free      shared  buff/cache   available
+Mem:             503          22         290           0         194         480
+
+## gpu
+name, compute_cap, memory.total [MiB], clocks.max.sm [MHz], clocks.max.memory [MHz], driver_version, pcie.link.gen.max, pcie.link.width.max
+NVIDIA RTX A4500, 8.6, 20470 MiB, 2100 MHz, 8001 MHz, 580.159.04, 4, 16
+
+## python
+python 3.12.15
+torch 2.14.1+cu130 cuda 13.0 cudnn 92400 gpu True

@@ -1,0 +1,3 @@
+status=generated
+python=python3
+plots=/srv/home/rangrej/multiinput_Channel_branch/plots/cuda-single-blocks-131576-r0
