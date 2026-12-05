@@ -103,3 +103,35 @@ enum class CudaVariant {
 CudaTimes cuda_conv_run_variant(const CudaConv& c, const float* in, float* out,
                                 const float* k, int bx, int by,
                                 CudaVariant variant);
+
+// Pinned host memory and stream pipelining (src/cuda/conv2d_cuda_pipelined.cu).
+// These change only how data moves between host and device; the kernels
+// above are unchanged.
+//
+// cuda_host_pin page-locks an existing host buffer (cudaHostRegister) so
+// copies DMA straight from it; it returns false, and the buffer stays
+// pageable, if the range cannot be registered. Unpin only what it pinned.
+bool cuda_host_pin(const void* p, std::size_t bytes);
+void cuda_host_unpin(const void* p);
+int cuda_async_engines();  // copy engines: 2 means both directions at once
+
+// `cuda_pipelined`: the output is split into `strips` bands of rows; each
+// band's input rows are copied, convolved (direct kernel, as in cuda) and
+// copied back on three streams, so copies in both directions overlap with
+// each other and with the kernels. Overlap needs pinned in/out buffers.
+struct CudaPipe {
+    static constexpr int kMaxStrips = 64;
+    CudaConv buf;              // device buffers, as from cuda_conv_alloc
+    int strips = 1;            // 1..min(H, kMaxStrips)
+    void* streams[3] = {};     // cudaStream_t: input copies, kernels, output copies
+    void* ev_in[kMaxStrips] = {};  // cudaEvent_t: strip's input is on the device
+    void* ev_k[kMaxStrips] = {};   // cudaEvent_t: strip's kernel is done
+};
+int cuda_pipe_default_strips(int H);  // up to 8 strips of at least 64 rows
+CudaPipe cuda_pipe_alloc(int C, int H, int W, int K, int strips);
+void cuda_pipe_free(CudaPipe& p);
+void cuda_pipe_run(const CudaPipe& p, const float* in, float* out,
+                   const float* k, int bx, int by);
+// One call: pin in/out, run with the default strips and a 32x8 block, unpin.
+void conv2d_cuda_pipelined(const float* in, float* out, const float* k,
+                           int C, int H, int W, int K);
