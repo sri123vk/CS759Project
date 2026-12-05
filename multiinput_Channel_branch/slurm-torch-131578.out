@@ -1,0 +1,68 @@
+Automatic plotting enabled with python3.
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED  src/main.cpp src/seq/conv2d_seq.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp   -o /tmp/conv-split-131578-Gaad5Ewq/conv
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED  tests/test_conv.cpp src/seq/conv2d_seq.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp   -o /tmp/conv-split-131578-Gaad5Ewq/test_conv
+== identity kernel: output == input
+== single-tap kernel: shifted input with zero fill
+== impulse image: output is the filter rotated 180 degrees
+== all-ones image and filter: in-bounds tap counts
+== random data: within FP32 error bound of double reference
+== multi-channel: channel selection, impulse, all-ones
+== multi-channel random data: within FP32 error bound of double reference
+== multi-channel configurations: many channels, large filters
+== multi-channel repeatability: identical bits across 3 runs
+== repeatability: identical bits across 3 runs
+
+implementation             checks   failed
+omp/static/t1                 589        0
+omp/static/t2                 589        0
+omp/static/t3                 589        0
+omp/static/t16                589        0
+omp/dynamic/t1                589        0
+omp/dynamic/t2                589        0
+omp/dynamic/t3                589        0
+omp/dynamic/t16               589        0
+omp/guided/t1                 589        0
+omp/guided/t2                 589        0
+omp/guided/t3                 589        0
+omp/guided/t16                589        0
+omp_simd/static/t1            589        0
+omp_simd/static/t2            589        0
+omp_simd/static/t3            589        0
+omp_simd/static/t16           589        0
+omp_simd/dynamic/t1           589        0
+omp_simd/dynamic/t2           589        0
+omp_simd/dynamic/t3           589        0
+omp_simd/dynamic/t16          589        0
+omp_simd/guided/t1            589        0
+omp_simd/guided/t2            589        0
+omp_simd/guided/t3            589        0
+omp_simd/guided/t16           589        0
+omp_blocked/static/t1         589        0
+omp_blocked/static/t2         589        0
+omp_blocked/static/t3         589        0
+omp_blocked/static/t16        589        0
+omp_blocked/dynamic/t1        589        0
+omp_blocked/dynamic/t2        589        0
+omp_blocked/dynamic/t3        589        0
+omp_blocked/dynamic/t16       589        0
+omp_blocked/guided/t1         589        0
+omp_blocked/guided/t2         589        0
+omp_blocked/guided/t3         589        0
+omp_blocked/guided/t16        589        0
+
+ALL PASSED
+Results directory: results/torch-131578-r0
+implementations: seq
+results -> results/torch-131578-r0
+== torch
+   (13 s)
+== torch_channels
+/srv/home/rangrej/multiinput_Channel_branch/scripts/bench_split_base.sh: line 294: 2501769 Killed                  "$PYTHON" "$ROOT/scripts/bench_torch.py" "${args[@]}" 2>> "$ERRLOG"
+   (64 s)
+done: 0 ok, 0 check failures, 1 errors, 0 unsupported configurations skipped -> results/torch-131578-r0
+Coverage: INCOMPLETE
+Requested driver implementations: seq
+torch: expected=48 measured=48 unverified=0 unsupported=0 unavailable=0 missing=0 failed=0 unexpected=0 duplicates=0
+torch_channels: expected=144 measured=106 unverified=0 unsupported=0 unavailable=0 missing=38 failed=0 unexpected=0 duplicates=0
+Details: coverage_missing.csv; unsupported messages: skipped.log
+[2026-11-27T13:15:13.823] error: Detected 1 oom_kill event in StepId=131578.batch. Some of the step tasks have been OOM Killed.

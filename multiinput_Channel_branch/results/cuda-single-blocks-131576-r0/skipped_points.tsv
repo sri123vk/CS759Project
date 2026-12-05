@@ -1,0 +1,16 @@
+cuda_blocks			--impl cuda_multiout_tiled --size 16 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 32 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 64 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 128 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 256 --K 7 --block 1024 1 --iters 50 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 512 --K 7 --block 1024 1 --iters 50 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 1024 --K 7 --block 1024 1 --iters 20 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled --size 2048 --K 7 --block 1024 1 --iters 10 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 16 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 32 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 64 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 128 --K 7 --block 1024 1 --iters 200 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 256 --K 7 --block 1024 1 --iters 50 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 512 --K 7 --block 1024 1 --iters 50 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 1024 --K 7 --block 1024 1 --iters 20 --warmup 2 --header --check 
+cuda_blocks			--impl cuda_multiout_tiled_const --size 2048 --K 7 --block 1024 1 --iters 10 --warmup 2 --header --check 

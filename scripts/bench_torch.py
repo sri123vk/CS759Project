@@ -9,7 +9,9 @@ your best GPU kernel against an optimized library such as cuDNN (or
 PyTorch's conv2d), so your results have an external reference point".
 
 Same operation as our spec: F.conv2d is cross-correlation; padding=K//2 gives
-zero padding and a same-size output. Single channel, batch 1.
+zero padding and a same-size output. Batch 1, one output channel, and C input
+channels (--channels, default 1): weight shape (1, C, K, K) sums over the
+input channels exactly like bin/conv --C.
 
 Fairness settings:
   * TF32 disabled (on Ampere+ GPUs cuDNN would otherwise use reduced-
@@ -26,8 +28,9 @@ Fairness settings:
     value > 1 then means "different algorithm", not "wrong answer".
 
 Usage:
-  bench_torch.py --sizes 256 512 1024 2048 --ks 3 5 7 [--device cuda cpu]
-                 [--threads 16] [--iters N] [--warmup 2] [--out file.csv] [--no-check]
+  bench_torch.py --sizes 256 512 1024 2048 --ks 3 5 7 [--channels 1 3 16]
+                 [--device cuda cpu] [--threads 16] [--iters N] [--warmup 2]
+                 [--out file.csv] [--no-check]
 """
 import argparse
 import os
@@ -44,7 +47,7 @@ except ImportError:
 
 # bench.sh's columns: "threads,schedule," + bin/conv's header. If the output
 # file already has a header (e.g. the driver gained columns), that one is used.
-DEFAULT_COLUMNS = ("threads,schedule,impl,H,W,K,bx,by,iters,median_ms,min_ms,"
+DEFAULT_COLUMNS = ("threads,schedule,impl,H,W,K,C,bx,by,iters,median_ms,min_ms,"
                    "h2d_ms,kernel_ms,d2h_ms,alloc_ms,"
                    "max_abs_err,max_rel_err,err_ratio,nonfinite,pass").split(",")
 
@@ -53,17 +56,31 @@ def iters_for(n, fixed):
     """Same default as bench.sh: more samples for short runs."""
     if fixed:
         return fixed
-    return 50 if n <= 512 else 20 if n <= 1024 else 10
+    return 200 if n <= 128 else 50 if n <= 512 else 20 if n <= 1024 else 10
 
 
-def error_stats(got, x, w, K):
+def reference(x, w, K):
+    """float64 result and sum|terms|, one input channel at a time.
+
+    PyTorch's float64 CPU convolution unrolls its whole input into a
+    (C*K*K) x (H*W) matrix: 25.7 GB at 1024x1024, K=7, C=64, which got the
+    torch job OOM-killed (Euler job 131578). Per channel it is K*K*H*W."""
+    ref = scale = None
+    for c in range(x.shape[1]):
+        xd = x[:, c:c + 1].double()
+        wd = w[:, c:c + 1].double()
+        r = F.conv2d(xd, wd, padding=K // 2)
+        s = F.conv2d(xd.abs(), wd.abs(), padding=K // 2)
+        ref = r if ref is None else ref.add_(r)
+        scale = s if scale is None else scale.add_(s)
+    return ref, scale
+
+
+def error_stats(got, x, ref, scale, K):
     """Error vs a float64 reference, normalized by the FP32 dot-product bound
-    2*gamma(K*K)*sum|terms| (same criterion as bin/conv --check)."""
-    xd, wd = x.double(), w.double()
-    ref = F.conv2d(xd, wd, padding=K // 2)
-    scale = F.conv2d(xd.abs(), wd.abs(), padding=K // 2)
+    2*gamma(C*K*K)*sum|terms| (same criterion as bin/conv --check)."""
     u = 2.0 ** -24
-    n = K * K
+    n = x.shape[1] * K * K
     gamma = n * u / (1 - n * u)
     got = got.double()
     nonfinite = int((~torch.isfinite(got)).sum())
@@ -134,6 +151,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--sizes", type=int, nargs="+", default=[256, 512, 1024, 2048])
     ap.add_argument("--ks", type=int, nargs="+", default=[3, 5, 7])
+    ap.add_argument("--channels", type=int, nargs="+", default=[1],
+                    help="input channel counts (C); output is always one channel")
     ap.add_argument("--device", nargs="+", default=["cuda", "cpu"], choices=["cuda", "cpu"])
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--warmup", type=int, default=2)
@@ -161,23 +180,27 @@ def main():
     rng = np.random.default_rng(759)
     for n in a.sizes:
         for K in a.ks:
-            x = torch.from_numpy(rng.uniform(-1, 1, (1, 1, n, n)).astype(np.float32))
-            w = torch.from_numpy(rng.uniform(-1, 1, (1, 1, K, K)).astype(np.float32))
-            iters = iters_for(n, a.iters)
-            runs = []
-            if "cuda" in devices:
-                times, st, y = bench_cuda(x, w, K, a.warmup, iters)
-                runs.append(({"impl": "torch_cudnn", **st}, times, y))
-            if "cpu" in devices:
-                times, y = bench_cpu(x, w, K, a.threads, a.warmup, iters)
-                runs.append(({"impl": "torch_cpu", "threads": a.threads}, times, y))
-            for info, times, y in runs:
-                r = {"H": n, "W": n, "K": K, "iters": len(times),
-                     "median_ms": f"{np.median(times):.4f}", "min_ms": f"{min(times):.4f}", **info}
+            for C in a.channels:
+                x = torch.from_numpy(rng.uniform(-1, 1, (1, C, n, n)).astype(np.float32))
+                w = torch.from_numpy(rng.uniform(-1, 1, (1, C, K, K)).astype(np.float32))
+                iters = iters_for(n, a.iters)
+                runs = []
+                if "cuda" in devices:
+                    times, st, y = bench_cuda(x, w, K, a.warmup, iters)
+                    runs.append(({"impl": "torch_cudnn", **st}, times, y))
+                if "cpu" in devices:
+                    times, y = bench_cpu(x, w, K, a.threads, a.warmup, iters)
+                    runs.append(({"impl": "torch_cpu", "threads": a.threads}, times, y))
                 if not a.no_check:
-                    r.update(error_stats(y, x, w, K))
-                print(",".join(str(r.get(c, "")) for c in columns), file=f, flush=True)
-                print(f"  {info['impl']:12s} {n}x{n} K={K} {np.median(times):.3f} ms", file=sys.stderr)
+                    ref, scale = reference(x, w, K)  # once per workload, shared by both rows
+                for info, times, y in runs:
+                    r = {"H": n, "W": n, "K": K, "C": C, "iters": len(times),
+                         "median_ms": f"{np.median(times):.4f}", "min_ms": f"{min(times):.4f}", **info}
+                    if not a.no_check:
+                        r.update(error_stats(y, x, ref, scale, K))
+                    print(",".join(str(r.get(c, "")) for c in columns), file=f, flush=True)
+                    print(f"  {info['impl']:12s} {n}x{n} K={K} C={C} {np.median(times):.3f} ms",
+                          file=sys.stderr)
 
 
 if __name__ == "__main__":

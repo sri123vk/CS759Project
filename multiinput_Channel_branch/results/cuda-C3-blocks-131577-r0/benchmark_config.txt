@@ -1,0 +1,46 @@
+benchmark=cuda_multichannel_blocks
+channel=3
+quick=0
+date=2026-11-27T13:33:47-06:00
+host=euler01.engr.wisc.edu
+job_id=131617
+array_job_id=131577
+array_task_id=3
+restart_count=0
+IMPLS=cuda\ cuda_opt\ cuda_const\ cuda_tiled_const\ cuda_multiout\ cuda_multiout_const\ cuda_multiout_tiled\ cuda_multiout_tiled_const
+OMP_IMPLS=<benchmark default>
+CUDA_IMPLS=<benchmark default>
+SIZES=<benchmark default>
+KS=<benchmark default>
+OMP_SIZES=<benchmark default>
+OMP_KS=<benchmark default>
+THREADS=<benchmark default>
+SCHEDULES=<benchmark default>
+BLOCK_SIZES=<benchmark default>
+BLOCK_KS=<benchmark default>
+BLOCKS=<benchmark default>
+BLOCK=<benchmark default>
+CHANNELS=3
+CH_SIZES=<benchmark default>
+CH_KS=<benchmark default>
+CH_BLOCK_CS=3
+CH_BLOCK_SIZES=256\ 512\ 1024\ 2048
+CH_BLOCK_KS=<benchmark default>
+WARMUP=<benchmark default>
+ITERS=<benchmark default>
+CHECK=1
+TORCH=0
+REQUIRE_ALL_IMPLS=<benchmark default>
+PYTHON=<benchmark default>
+AUTO_PLOT=1
+PLOT_PYTHON=python3
+PLOT_REQUIRED=0
+OMP_NUM_THREADS=16
+OMP_DYNAMIC=FALSE
+OMP_PROC_BIND=close
+OMP_PLACES=cores
+CONV=/tmp/conv-split-131617-ds4AdG6z/conv
+
+Script hashes:
+9e67828782130e820d7919e665c642ad870ee1678871a53ee6a67ec72dceb25f  /srv/home/rangrej/multiinput_Channel_branch/scripts/bench_split_base.sh
+12fee21447dbe009c116eaba2a785422ee2d8f54555954044231673ba18a6c5c  /srv/home/rangrej/multiinput_Channel_branch/scripts/bench_cuda_multi_blocks_separate.sh

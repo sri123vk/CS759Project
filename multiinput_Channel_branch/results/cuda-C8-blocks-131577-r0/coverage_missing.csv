@@ -1,0 +1,9 @@
+experiment,impl,H,W,K,C,bx,by,threads,schedule,reason
+channel_blocks,cuda_multiout_tiled,1024,1024,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled,2048,2048,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled,256,256,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled,512,512,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled_const,1024,1024,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled_const,2048,2048,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled_const,256,256,7,8,1024,1,,,unsupported
+channel_blocks,cuda_multiout_tiled_const,512,512,7,8,1024,1,,,unsupported

@@ -1,0 +1,4 @@
+status=disabled
+python=/srv/home/ravisankar2/torchenv/bin/python
+plots=/srv/home/ravisankar2/conv-torch/plots/torch-133211-r0
+reason=disabled by AUTO_PLOT=0

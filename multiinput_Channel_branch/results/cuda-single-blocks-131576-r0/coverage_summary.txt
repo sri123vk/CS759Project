@@ -1,0 +1,5 @@
+Coverage: PARTIAL: requested configurations were unsupported or unavailable
+Requested driver implementations: cuda cuda_opt cuda_const cuda_tiled_const cuda_multiout cuda_multiout_const cuda_multiout_tiled cuda_multiout_tiled_const
+baseline: expected=192 measured=192 unverified=0 unsupported=0 unavailable=0 missing=0 failed=0 unexpected=0 duplicates=0
+cuda_blocks: expected=4992 measured=4976 unverified=0 unsupported=16 unavailable=0 missing=0 failed=0 unexpected=0 duplicates=0
+Details: coverage_missing.csv; unsupported messages: skipped.log

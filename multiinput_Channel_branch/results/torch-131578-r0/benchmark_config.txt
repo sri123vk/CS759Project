@@ -1,0 +1,46 @@
+benchmark=torch
+channel=not_applicable
+quick=0
+date=2026-11-27T13:13:53-06:00
+host=euler05.engr.wisc.edu
+job_id=131578
+array_job_id=
+array_task_id=
+restart_count=0
+IMPLS=seq
+OMP_IMPLS=<benchmark default>
+CUDA_IMPLS=<benchmark default>
+SIZES=<benchmark default>
+KS=<benchmark default>
+OMP_SIZES=<benchmark default>
+OMP_KS=<benchmark default>
+THREADS=<benchmark default>
+SCHEDULES=<benchmark default>
+BLOCK_SIZES=<benchmark default>
+BLOCK_KS=<benchmark default>
+BLOCKS=<benchmark default>
+BLOCK=<benchmark default>
+CHANNELS=<benchmark default>
+CH_SIZES=<benchmark default>
+CH_KS=<benchmark default>
+CH_BLOCK_CS=<benchmark default>
+CH_BLOCK_SIZES=<benchmark default>
+CH_BLOCK_KS=<benchmark default>
+WARMUP=<benchmark default>
+ITERS=<benchmark default>
+CHECK=1
+TORCH=1
+REQUIRE_ALL_IMPLS=<benchmark default>
+PYTHON=python3
+AUTO_PLOT=1
+PLOT_PYTHON=python3
+PLOT_REQUIRED=0
+OMP_NUM_THREADS=16
+OMP_DYNAMIC=FALSE
+OMP_PROC_BIND=close
+OMP_PLACES=cores
+CONV=/tmp/conv-split-131578-Gaad5Ewq/conv
+
+Script hashes:
+9e67828782130e820d7919e665c642ad870ee1678871a53ee6a67ec72dceb25f  /srv/home/rangrej/multiinput_Channel_branch/scripts/bench_split_base.sh
+cbfb9768b0a26d4ebb85b6cad49fd1e1c5a2b083d887a8b62d1acbd34d98d194  /srv/home/rangrej/multiinput_Channel_branch/scripts/bench_torch_separate.sh
