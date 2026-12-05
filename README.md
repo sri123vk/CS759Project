@@ -207,6 +207,27 @@ RTX 4000 Ada). `CONV_AUTO_DEVICE=cpu` or `=gpu` restricts the choice to one
 side. From C++, `conv2d_auto()` in `include/dispatch.h` has the same
 interface as `conv2d_seq`.
 
+### Pinned memory and pipelining (`cuda_pinned`, `cuda_pipelined`)
+
+Most of a full GPU call is the two copies, not the kernel. These two
+implementations change only the data movement; both use the direct kernel
+of `cuda`, so they compare against it one change at a time
+(`src/cuda/conv2d_cuda_pipelined.cu`):
+
+| Name | Host buffers | Copies |
+|---|---|---|
+| `cuda` | pageable | input, kernel, output in sequence |
+| `cuda_pinned` | page-locked (`cudaHostRegister`) | same as `cuda` |
+| `cuda_pipelined` | page-locked | output split into strips of rows on three streams: strip s+1's input copy, strip s's kernel and strip s-1's output copy overlap |
+
+A strip needs K/2 extra input rows on each side; each strip copies only the
+rows no earlier strip has copied, so the input still crosses PCIe once. The
+default is up to 8 strips of at least 64 rows; `CONV_PIPE_STRIPS=n` overrides
+it. Pinning happens once, before timing, and is counted in `alloc_ms`. The
+stages of `cuda_pipelined` overlap, so its stage columns are empty and only
+the full-call time is reported. `scripts/pipeline_study.slurm` runs the
+comparison on Euler.
+
 ## Tests
 
 `make test` runs the unit tests and then the external check if NumPy and SciPy
