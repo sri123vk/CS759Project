@@ -1,0 +1,75 @@
+== build
+mkdir -p bin/pipe
+nvcc -Iinclude -O3 -std=c++17 -Xcompiler -Wall,-Wextra -c src/cuda/conv2d_cuda.cu -o bin/pipe/conv2d_cuda.o
+nvcc -Iinclude -O3 -std=c++17 -Xcompiler -Wall,-Wextra -Xcompiler -pthread -c src/cuda/conv2d_cuda_variants.cu -o bin/pipe/conv2d_cuda_variants.o
+nvcc -Iinclude -O3 -std=c++17 -Xcompiler -Wall,-Wextra -c src/cuda/conv2d_cuda_pipelined.cu -o bin/pipe/conv2d_cuda_pipelined.o
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED -DCONV_HAVE_OMP_TILED -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS -DCONV_HAVE_CUDA_PIPELINE src/main.cpp src/seq/conv2d_seq.cpp src/dispatch.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp src/omp/conv2d_omp_tiled.cpp bin/pipe/conv2d_cuda.o bin/pipe/conv2d_cuda_variants.o bin/pipe/conv2d_cuda_pipelined.o -L/opt/apps/cuda/x86_64/13.0.0/default/lib64 -Wl,-rpath,/opt/apps/cuda/x86_64/13.0.0/default/lib64 -lcudart -pthread -o bin/pipe/conv
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED -DCONV_HAVE_OMP_TILED -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS -DCONV_HAVE_CUDA_PIPELINE tests/test_conv.cpp src/seq/conv2d_seq.cpp src/dispatch.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp src/omp/conv2d_omp_tiled.cpp bin/pipe/conv2d_cuda.o bin/pipe/conv2d_cuda_variants.o bin/pipe/conv2d_cuda_pipelined.o -L/opt/apps/cuda/x86_64/13.0.0/default/lib64 -Wl,-rpath,/opt/apps/cuda/x86_64/13.0.0/default/lib64 -lcudart -pthread -o bin/pipe/test_conv
+== tests: new paths + cuda/32x8
+cuda_pipelined/s8/32x8        589        0
+cuda_pipelined/s64/32x8       589        0
+cuda_pipelined/s64/33x5       589        0
+
+ALL PASSED
+cuda/32x8                     589        0
+
+ALL PASSED
+== main sweep
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+== strips sweep
+cuda_pipelined: 1 strips, 2 copy engine(s)
+cuda_pipelined: 2 strips, 2 copy engine(s)
+cuda_pipelined: 4 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 16 strips, 2 copy engine(s)
+cuda_pipelined: 32 strips, 2 copy engine(s)
+cuda_pipelined: 64 strips, 2 copy engine(s)
+cuda_pipelined: 1 strips, 2 copy engine(s)
+cuda_pipelined: 2 strips, 2 copy engine(s)
+cuda_pipelined: 4 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 16 strips, 2 copy engine(s)
+cuda_pipelined: 32 strips, 2 copy engine(s)
+cuda_pipelined: 64 strips, 2 copy engine(s)
+cuda_pipelined: 1 strips, 2 copy engine(s)
+cuda_pipelined: 2 strips, 2 copy engine(s)
+cuda_pipelined: 4 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 16 strips, 2 copy engine(s)
+cuda_pipelined: 32 strips, 2 copy engine(s)
+cuda_pipelined: 64 strips, 2 copy engine(s)
+cuda_pipelined: 1 strips, 2 copy engine(s)
+cuda_pipelined: 2 strips, 2 copy engine(s)
+cuda_pipelined: 4 strips, 2 copy engine(s)
+cuda_pipelined: 8 strips, 2 copy engine(s)
+cuda_pipelined: 16 strips, 2 copy engine(s)
+cuda_pipelined: 32 strips, 2 copy engine(s)
+cuda_pipelined: 64 strips, 2 copy engine(s)
+== full test suite
+auto                          589        0
+auto/cpu                      589        0
+auto/gpu                      589        0
+
+ALL PASSED
+done: results/pipeline-145490
