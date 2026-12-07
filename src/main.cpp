@@ -57,6 +57,7 @@ void usage(const char* prog) {
         "          CPU:  seq omp omp_simd omp_blocked omp_tiled\n"
         "          CUDA: cuda cuda_opt cuda_const cuda_tiled_const cuda_multiout\n"
         "                cuda_multiout_const cuda_multiout_tiled cuda_multiout_tiled_const\n"
+        "                cuda_pinned cuda_pipelined (CONV_PIPE_STRIPS=n sets the strips)\n"
         "          auto: the one the cost model predicts is fastest (src/dispatch.cpp)\n"
         "          --C c: input channels, summed into one output (all implementations)\n"
         "          [--iters n] [--warmup n] [--block bx by|auto]\n"
@@ -196,6 +197,64 @@ Timings bench_cuda(const Args& a, const std::vector<float>& in,
     return t;
 }
 #endif
+#ifdef CONV_HAVE_CUDA_PIPELINE
+// cuda_pinned: exactly the cuda path (same kernel, same synchronous copies),
+// but with in and out page-locked first. Pinning is a one-time setup cost
+// like the device allocation, so it is added to alloc_ms, not to the calls.
+Timings bench_cuda_pinned(const Args& a, const std::vector<float>& in,
+                          std::vector<float>& out, const std::vector<float>& k) {
+    cuda_init();
+    bool pin_in = false, pin_out = false;
+    const double pin_ms = time_ms([&] {
+        pin_in = cuda_host_pin(in.data(), in.size() * sizeof(float));
+        pin_out = cuda_host_pin(out.data(), out.size() * sizeof(float));
+    });
+    if (!pin_in || !pin_out) std::fprintf(stderr, "cuda_pinned: buffers NOT pinned\n");
+    Timings t = bench_cuda(a, in, out, k);
+    t.alloc_ms += pin_ms;
+    if (pin_out) cuda_host_unpin(out.data());
+    if (pin_in) cuda_host_unpin(in.data());
+    return t;
+}
+
+// cuda_pipelined: pinned buffers, output split into strips of rows on three
+// streams (src/cuda/conv2d_cuda_pipelined.cu). The stages overlap, so only
+// the full-call time is reported; the stage columns stay empty.
+Timings bench_cuda_pipelined(const Args& a, const std::vector<float>& in,
+                             std::vector<float>& out, const std::vector<float>& k) {
+    cuda_init();
+    if (!cuda_block_supported(a.H, a.W, a.bx, a.by) ||
+        (long long)a.bx * a.by > cuda_max_threads_per_block()) {
+        std::fprintf(stderr, "unsupported: block/grid configuration %dx%d\n", a.bx, a.by);
+        std::exit(kUnsupported);
+    }
+    int strips = cuda_pipe_default_strips(a.H);
+    if (const char* env = std::getenv("CONV_PIPE_STRIPS")) strips = std::atoi(env);
+    if (strips < 1) {
+        std::fprintf(stderr, "CONV_PIPE_STRIPS must be a positive integer\n");
+        std::exit(1);
+    }
+
+    Timings t;
+    bool pin_in = false, pin_out = false;
+    CudaPipe p;
+    t.alloc_ms = time_ms([&] {
+        pin_in = cuda_host_pin(in.data(), in.size() * sizeof(float));
+        pin_out = cuda_host_pin(out.data(), out.size() * sizeof(float));
+        p = cuda_pipe_alloc(a.C, a.H, a.W, a.K, strips);
+    });
+    std::fprintf(stderr, "cuda_pipelined: %d strips, %d copy engine(s)%s\n", p.strips,
+                 cuda_async_engines(), pin_in && pin_out ? "" : ", NOT pinned");
+    auto call = [&] { cuda_pipe_run(p, in.data(), out.data(), k.data(), a.bx, a.by); };
+    for (int i = 0; i < a.warmup; ++i) call();
+    t.call_ms.reserve(a.iters);
+    for (int i = 0; i < a.iters; ++i) t.call_ms.push_back(time_ms(call));
+    cuda_pipe_free(p);
+    if (pin_out) cuda_host_unpin(out.data());
+    if (pin_in) cuda_host_unpin(in.data());
+    return t;
+}
+#endif
 #if defined(CONV_HAVE_CUDA) && defined(CONV_HAVE_CUDA_VARIANTS)
 // Map each variant's command-line name to its kernel.
 CudaTimes run_variant(const std::string& impl, const CudaConv& c,
@@ -326,6 +385,7 @@ int main(int argc, char** argv) {
     }
     const bool cuda = (a.impl == "cuda");
     const bool cuda_variant = is_cuda_variant(a.impl);
+    const bool cuda_pipe = (a.impl == "cuda_pinned" || a.impl == "cuda_pipelined");
     const size_t n = (size_t)a.H * a.W;
     // CHW: C input planes and C filter slices; one output plane.
     // out starts as NaN so any pixel an implementation never writes fails --check.
@@ -360,6 +420,14 @@ int main(int argc, char** argv) {
     return 1;
 #endif
 
+    } else if (cuda_pipe) {
+#ifdef CONV_HAVE_CUDA_PIPELINE
+    t = a.impl == "cuda_pinned" ? bench_cuda_pinned(a, in, out, k)
+                                : bench_cuda_pipelined(a, in, out, k);
+#else
+    std::fprintf(stderr, "CUDA implementation '%s' is unavailable in this build\n", a.impl.c_str());
+    return 1;
+#endif
     } else if (cuda_variant) {
 #if defined(CONV_HAVE_CUDA) && defined(CONV_HAVE_CUDA_VARIANTS)
     t = bench_cuda_variant(a, in, out, k);
@@ -402,8 +470,8 @@ int main(int argc, char** argv) {
         }
     }
 
-    const std::string bx = (cuda || cuda_variant) ? std::to_string(a.bx) : "";
-    const std::string by = (cuda || cuda_variant) ? std::to_string(a.by) : "";
+    const std::string bx = (cuda || cuda_variant || cuda_pipe) ? std::to_string(a.bx) : "";
+    const std::string by = (cuda || cuda_variant || cuda_pipe) ? std::to_string(a.by) : "";
     if (a.header)
         std::printf("impl,H,W,K,C,bx,by,iters,median_ms,min_ms,"
                     "h2d_ms,kernel_ms,d2h_ms,alloc_ms,"

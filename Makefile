@@ -22,8 +22,8 @@ endif
 # The CUDA version is built in when nvcc is on the PATH; `make CUDA=0` skips it.
 CUDA ?= $(if $(shell command -v $(NVCC) 2>/dev/null),1,0)
 ifeq ($(CUDA),1)
-  CUDA_OBJ := $(BIN)/conv2d_cuda.o $(BIN)/conv2d_cuda_variants.o
-  CUDAFLAGS := -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS
+  CUDA_OBJ := $(BIN)/conv2d_cuda.o $(BIN)/conv2d_cuda_variants.o $(BIN)/conv2d_cuda_pipelined.o
+  CUDAFLAGS := -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS -DCONV_HAVE_CUDA_PIPELINE
   CUDA_LIBDIR ?= $(abspath $(dir $(shell command -v $(NVCC)))../lib64)
   CUDA_LIBS := -L$(CUDA_LIBDIR) -Wl,-rpath,$(CUDA_LIBDIR) -lcudart -pthread
 endif
@@ -64,6 +64,9 @@ $(BIN)/conv2d_cuda.o: src/cuda/conv2d_cuda.cu include/conv2d.h | $(BIN)
 
 $(BIN)/conv2d_cuda_variants.o: src/cuda/conv2d_cuda_variants.cu include/conv2d.h | $(BIN)
 	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -Xcompiler -pthread -c $< -o $@
+
+$(BIN)/conv2d_cuda_pipelined.o: src/cuda/conv2d_cuda_pipelined.cu include/conv2d.h | $(BIN)
+	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -c $< -o $@
 
 test: $(BIN)/test_conv
 	./$(BIN)/test_conv

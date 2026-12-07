@@ -16,6 +16,7 @@
 //   cuda_opt, cuda_const, cuda_tiled_const, cuda_multiout and the multiout
 //   combinations /<bx>x<by>
 //                                         when built with -DCONV_HAVE_CUDA_VARIANTS
+//   cuda_pinned/32x8, cuda_pipelined/...  when built with -DCONV_HAVE_CUDA_PIPELINE
 //   auto, auto/cpu, auto/gpu              the dispatcher (src/dispatch.cpp);
 //                                         auto/gpu only in CUDA builds
 //
@@ -184,6 +185,43 @@ std::vector<Impl> all_impls() {
                 },
                 [] {}, false, true});
         }
+    }
+#endif
+
+#ifdef CONV_HAVE_CUDA_PIPELINE
+    // cuda_pinned: the cuda path on page-locked buffers. cuda_pipelined with
+    // 1 strip (no overlap), uneven splits (3, 5), more strips than a small
+    // image has rows (64: clamped to H, so 1-row strips, thinner than the
+    // filter's halo), and the default; with the default and an odd block.
+    v.push_back({"cuda_pinned/32x8",
+                 [](const float* in, float* out, const float* k, int C, int H, int W, int K) {
+                     const std::size_t plane = (std::size_t)H * W * sizeof(float);
+                     const bool pi = cuda_host_pin(in, C * plane), po = cuda_host_pin(out, plane);
+                     CudaConv c = cuda_conv_alloc(C, H, W, K);
+                     cuda_conv_run(c, in, out, k, 32, 8);
+                     cuda_conv_free(c);
+                     if (po) cuda_host_unpin(out);
+                     if (pi) cuda_host_unpin(in);
+                 },
+                 [] {}, false, true});
+    v.push_back({"cuda_pipelined/default", conv2d_cuda_pipelined, [] {}, false, true});
+    const struct { int strips, bx, by; } pipes[] = {
+        {1, 32, 8}, {3, 32, 8}, {5, 7, 3}, {8, 32, 8}, {64, 32, 8}, {64, 33, 5}};
+    for (const auto& pc : pipes) {
+        const int strips = pc.strips, bx = pc.bx, by = pc.by;
+        v.push_back({fmt("cuda_pipelined/s%d/%dx%d", strips, bx, by),
+                     [strips, bx, by](const float* in, float* out, const float* k,
+                                      int C, int H, int W, int K) {
+                         const std::size_t plane = (std::size_t)H * W * sizeof(float);
+                         const bool pi = cuda_host_pin(in, C * plane), po = cuda_host_pin(out, plane);
+                         CudaPipe p = cuda_pipe_alloc(C, H, W, K, strips);
+                         cuda_pipe_run(p, in, out, k, bx, by);
+                         cuda_pipe_run(p, in, out, k, bx, by);  // reused streams and events
+                         cuda_pipe_free(p);
+                         if (po) cuda_host_unpin(out);
+                         if (pi) cuda_host_unpin(in);
+                     },
+                     [] {}, false, true});
     }
 #endif
 
