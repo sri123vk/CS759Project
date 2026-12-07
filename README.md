@@ -207,6 +207,18 @@ RTX 4000 Ada). `CONV_AUTO_DEVICE=cpu` or `=gpu` restricts the choice to one
 side. From C++, `conv2d_auto()` in `include/dispatch.h` has the same
 interface as `conv2d_seq`.
 
+The current model is fitted to `results/euler-127842+omp-128679` and
+`results/dispatch-145491` (the first run with `omp_tiled`), and was checked
+on a held-out run, `results/dispatch-145774`: sizes 384, 768 and 1536, C = 2,
+4 and 32, none of which the fit saw. There `--impl auto`, timed like any
+other implementation, picked the fastest of the 13 in 24 of 27 workloads,
+was within 10% of it in 25, took at worst 1.15x the fastest time (geometric
+mean 1.008x), and chose CPU or GPU correctly in all 27. The previous model,
+which could not pick `omp_tiled`, picked the fastest in 8 of the 27 (worst
+1.49x, geometric mean 1.14x). `scripts/dispatch_study.slurm` runs this
+measurement; `SIZES`, `KS` and `CS` choose the workloads. `cuda_pinned` and
+`cuda_pipelined` are not candidates yet.
+
 ### Pinned memory and pipelining (`cuda_pinned`, `cuda_pipelined`)
 
 Most of a full GPU call is the two copies, not the kernel. These two
@@ -227,6 +239,13 @@ it. Pinning happens once, before timing, and is counted in `alloc_ms`. The
 stages of `cuda_pipelined` overlap, so its stage columns are empty and only
 the full-call time is reported. `scripts/pipeline_study.slurm` runs the
 comparison on Euler.
+
+On Euler (job 145490, RTX 4000 Ada, two copy engines), pinning alone gains
+little, 1.0-1.1x over `cuda` in most workloads. Pipelining is faster than
+`cuda` in every workload, 1.2-2.1x from 512^2 to 4096^2 (1.65 to 0.83 ms at
+2048^2, K = 7, C = 1; 58.5 to 42.4 ms with C = 64), because the input and
+output copies now run at the same time. One strip is no faster than
+`cuda_pinned`; 8 to 32 strips are best (`results/pipeline-145490/strips.csv`).
 
 ## Tests
 
