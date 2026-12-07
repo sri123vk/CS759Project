@@ -24,6 +24,10 @@
 # was fitted at. seq is measured up to 512x512 only: it is never fastest
 # beyond that and takes minutes at 2048x2048 with 64 channels.
 #
+# SIZES, KS and CS pick the workloads (defaults below). For a held-out check of
+# a fitted model, use workloads it was not fitted on, e.g.
+#   SIZES="384 768 1536" CS="2 4 32" sbatch scripts/dispatch_study.slurm
+#
 # Submit from the repository root: sbatch scripts/dispatch_study.slurm
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
@@ -70,9 +74,9 @@ measure() {  # impl n K C file
 }
 
 echo "== sweep" | tee -a "$LOG"
-for n in 256 512 1024 2048; do
-    for K in 3 5 7; do
-        for C in 1 3 8 16 64; do
+for n in ${SIZES:-256 512 1024 2048}; do
+    for K in ${KS:-3 5 7}; do
+        for C in ${CS:-1 3 8 16 64}; do
             (( n <= 512 )) && measure seq "$n" "$K" "$C" "$OUT/channels.csv"
             for impl in $IMPLS; do
                 (( C * K * K > 4096 )) && [[ $impl == *const* ]] && continue
