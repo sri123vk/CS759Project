@@ -1,0 +1,63 @@
+== build
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED -DCONV_HAVE_OMP_TILED -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS -DCONV_HAVE_CUDA_PIPELINE src/main.cpp src/seq/conv2d_seq.cpp src/dispatch.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp src/omp/conv2d_omp_tiled.cpp bin/disp/conv2d_cuda.o bin/disp/conv2d_cuda_variants.o bin/disp/conv2d_cuda_pipelined.o -L/opt/apps/cuda/x86_64/13.0.0/default/lib64 -Wl,-rpath,/opt/apps/cuda/x86_64/13.0.0/default/lib64 -lcudart -pthread -o bin/disp/conv
+g++ -Iinclude -O3 -std=c++17 -Wall -Wextra -fopenmp -DCONV_HAVE_OMP -DCONV_HAVE_OMP_SIMD -DCONV_HAVE_OMP_BLOCKED -DCONV_HAVE_OMP_TILED -DCONV_HAVE_CUDA -DCONV_HAVE_CUDA_VARIANTS -DCONV_HAVE_CUDA_PIPELINE tests/test_conv.cpp src/seq/conv2d_seq.cpp src/dispatch.cpp src/omp/conv2d_omp.cpp src/omp/conv2d_omp_simd.cpp src/omp/conv2d_omp_blocked.cpp src/omp/conv2d_omp_tiled.cpp bin/disp/conv2d_cuda.o bin/disp/conv2d_cuda_variants.o bin/disp/conv2d_cuda_pipelined.o -L/opt/apps/cuda/x86_64/13.0.0/default/lib64 -Wl,-rpath,/opt/apps/cuda/x86_64/13.0.0/default/lib64 -lcudart -pthread -o bin/disp/test_conv
+== tests: dispatcher
+auto/gpu                      589        0
+
+ALL PASSED
+== sweep
+auto: omp_simd (predicted 0.0291 ms)
+  384^2 K=3 C=2 done
+auto: omp_simd (predicted 0.0519 ms)
+  384^2 K=3 C=4 done
+auto: omp_simd (predicted 0.3708 ms)
+  384^2 K=3 C=32 done
+auto: omp_tiled (predicted 0.0620 ms)
+  384^2 K=5 C=2 done
+auto: omp_tiled (predicted 0.1105 ms)
+  384^2 K=5 C=4 done
+auto: omp_tiled (predicted 0.7897 ms)
+  384^2 K=5 C=32 done
+auto: omp_tiled (predicted 0.0943 ms)
+  384^2 K=7 C=2 done
+auto: omp_tiled (predicted 0.1752 ms)
+  384^2 K=7 C=4 done
+auto: cuda_multiout_tiled_const (predicted 1.1311 ms)
+  384^2 K=7 C=32 done
+auto: omp_simd (predicted 0.0975 ms)
+  768^2 K=3 C=2 done
+auto: omp_simd (predicted 0.1886 ms)
+  768^2 K=3 C=4 done
+auto: omp_simd (predicted 1.4641 ms)
+  768^2 K=3 C=32 done
+auto: omp_tiled (predicted 0.2075 ms)
+  768^2 K=5 C=2 done
+auto: omp_tiled (predicted 0.4016 ms)
+  768^2 K=5 C=4 done
+auto: omp_tiled (predicted 3.1182 ms)
+  768^2 K=5 C=32 done
+auto: omp_tiled (predicted 0.3369 ms)
+  768^2 K=7 C=2 done
+auto: omp_tiled (predicted 0.6603 ms)
+  768^2 K=7 C=4 done
+auto: cuda_multiout_tiled_const (predicted 4.3999 ms)
+  768^2 K=7 C=32 done
+auto: omp_simd (predicted 0.3708 ms)
+  1536^2 K=3 C=2 done
+auto: omp_simd (predicted 0.7352 ms)
+  1536^2 K=3 C=4 done
+auto: omp_simd (predicted 5.8374 ms)
+  1536^2 K=3 C=32 done
+auto: omp_tiled (predicted 0.7897 ms)
+  1536^2 K=5 C=2 done
+auto: omp_tiled (predicted 1.5658 ms)
+  1536^2 K=5 C=4 done
+auto: omp_tiled (predicted 12.4323 ms)
+  1536^2 K=5 C=32 done
+auto: omp_tiled (predicted 1.3072 ms)
+  1536^2 K=7 C=2 done
+auto: omp_tiled (predicted 2.6009 ms)
+  1536^2 K=7 C=4 done
+auto: cuda_multiout_tiled_const (predicted 17.4750 ms)
+  1536^2 K=7 C=32 done
+done: results/dispatch-145774 (333 rows, 27 auto rows)
